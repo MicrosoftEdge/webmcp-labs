@@ -5,7 +5,7 @@ import type { PageTool, ToolAnnotations } from '@webmcp-agent/shared/protocol';
 
 interface LiveTool {
   name: string; title?: string; description: string; inputSchema?: unknown;
-  origin: string; window: Window | null; annotations?: Partial<ToolAnnotations> | null;
+  origin: string; source: Window | null; annotations?: Partial<ToolAnnotations> | null;
 }
 interface ModelContext extends EventTarget {
   getTools(options: { fromOrigins: string[] }): Promise<LiveTool[]>;
@@ -45,9 +45,9 @@ async function collect(currentRevision: number): Promise<ContentResponse> {
     const tools = await context.getTools({ fromOrigins: origins });
     const latest = new Map<string, LiveTool>();
     const projected: PageTool[] = tools.map(tool => {
-      if (!tool.window) throw new Error('A tool has no owning window.');
-      let frame = frameNumbers.get(tool.window);
-      if (frame === undefined) { frame = nextFrame++; frameNumbers.set(tool.window, frame); }
+      if (!tool.source) throw new Error('A tool has no owning window.');
+      let frame = frameNumbers.get(tool.source);
+      if (frame === undefined) { frame = nextFrame++; frameNumbers.set(tool.source, frame); }
       const key = `${frame}:${tool.name}`;
       if (latest.has(key)) throw new Error('The browser returned duplicate tool identities.');
       latest.set(key, tool);

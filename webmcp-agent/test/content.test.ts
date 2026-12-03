@@ -6,7 +6,7 @@ import { contentResponseSchema, type ContentRequest } from '../extension/src/mes
 async function setup() {
   vi.resetModules();
   const owningWindow = {};
-  const tool = (name: string, inputSchema: unknown = null) => ({ name, description: name, inputSchema, origin: 'https://pizza.example', window: owningWindow });
+  const tool = (name: string, inputSchema: unknown = null, source: object | null = owningWindow) => ({ name, description: name, inputSchema, origin: 'https://pizza.example', source });
   let tools = [tool('create_order')];
   const context = Object.assign(new EventTarget(), {
     getTools: vi.fn(async () => tools),
@@ -33,6 +33,33 @@ async function setup() {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('content tool discovery', () => {
+  it('keeps same-named tools from distinct source windows separately executable', async () => {
+    const test = await setup();
+    const topTool = test.tool('search');
+    const frameTool = test.tool('search', null, {});
+    test.setTools([topTool, frameTool]);
+    const response = await test.request({ type: 'webmcp/list', fromOrigins: [] });
+    expect(response).toMatchObject({
+      type: 'webmcp/snapshot', available: true,
+      tools: [
+        expect.objectContaining({ key: '0:search', isTopFrame: true }),
+        expect.objectContaining({ key: '1:search', isTopFrame: false }),
+      ],
+    });
+    expect(response).not.toHaveProperty('error');
+    for (const [key, tool] of [['0:search', topTool], ['1:search', frameTool]] as const) {
+      expect(await test.request({ type: 'webmcp/execute', callId: key, key, args: {} }))
+        .toMatchObject({ type: 'webmcp/result', ok: true, result: 'Synthetic result' });
+      expect(test.context.executeTool).toHaveBeenLastCalledWith(tool, {}, { signal: expect.any(AbortSignal) });
+    }
+  });
+  it('reports tools without a source window as unavailable', async () => {
+    const test = await setup();
+    test.setTools([test.tool('detached', null, null)]);
+    expect(await test.request({ type: 'webmcp/list', fromOrigins: [] })).toMatchObject({
+      type: 'webmcp/snapshot', available: true, tools: [], error: 'A tool has no owning window.',
+    });
+  });
   it('keeps tools without input schemas discoverable and executable alongside tools with schemas', async () => {
     const test = await setup();
     const inputSchema = { type: 'object', properties: { query: { type: 'string' } } };

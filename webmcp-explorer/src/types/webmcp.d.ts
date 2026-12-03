@@ -21,7 +21,7 @@ export interface ToolAnnotations {
  * Tool projection sent over chrome.runtime messaging to the side panel.
  *
  * This is a serializable projection of the browser's Tool object, without
- * its live `window` reference. The content script re-resolves the live tool
+ * its live `source` window reference. The content script re-resolves the live tool
  * by its (origin, name) identity when dispatching executeTool.
  */
 export interface RegisteredTool {

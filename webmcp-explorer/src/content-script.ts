@@ -42,7 +42,7 @@ declare global {
     readonly description: string;
     readonly inputSchema?: unknown;
     readonly title: string;
-    readonly window: Window | null;
+    readonly source: Window | null;
     readonly annotations?: ToolAnnotations | null;
   }
 
@@ -125,7 +125,7 @@ async function executeToolWithCompatibleArguments(
 
 /**
  * Project a live tool into the structured-cloneable shape we send to the
- * side panel. Drops `window` (non-serializable) and any extension-private
+ * side panel. Drops `source` (non-serializable) and any extension-private
  * fields. Keeps `origin`, which the side panel needs both to show provenance
  * and to address the tool by its (origin, name) identity when dispatching.
  */
